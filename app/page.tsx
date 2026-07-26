@@ -5,7 +5,9 @@ import Doors from "../components/Doors";
 import Nav from "../components/Nav";
 import Reveal from "../components/Reveal";
 import { InstallArt, MaintainArt, ModernArt } from "../components/ServiceArt";
-import Logo from "../components/Logo";
+import Footer from "../components/Footer";
+import Image from "next/image";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -25,7 +27,7 @@ import {
   Sparkles,
   Check,
   ChevronDown,
-  Star,
+  Building2,
   ShieldCheck,
 } from "lucide-react";
 
@@ -63,17 +65,39 @@ function SectionHead({
 }
 
 /* ─────────────────────────── data ─────────────────────────── */
-const PARTNERS = [
-  "Raymond", "Vasmiram", "MyHome", "UrbanX", "Hallmark", "Vasavi Group",
-  "Muppa", "Rajapushpa", "PMR Group", "APR Group", "Magna", "Virchows",
+const PARTNERS: { name: string; src: string }[] = [
+  { name: "Vasavi Group", src: "/partners/vasavi.png" },
+  { name: "Raymond", src: "/partners/raymond.png" },
+  { name: "Vasmiram", src: "/partners/vasmiram.png" },
+  { name: "My Home", src: "/partners/myhome.png" },
+  { name: "UrbanX", src: "/partners/urbanx.png" },
+  { name: "Hallmark", src: "/partners/hallmark.png" },
+  { name: "Muppa", src: "/partners/muppa.png" },
+  { name: "Kinara", src: "/partners/kinara.png" },
+  { name: "Rajapushpa", src: "/partners/rajapushpa.png" },
+  { name: "Jyothi Woods", src: "/partners/jyothiwoods.png" },
+  { name: "PMR Group", src: "/partners/pmrgroup.png" },
+  { name: "Raichandani", src: "/partners/raichandani.png" },
+  { name: "Zudio", src: "/partners/zudio.png" },
+  { name: "Speed", src: "/partners/speed.png" },
+  { name: "APR Group", src: "/partners/apr-group.png" },
+  { name: "Vessella Meadows", src: "/partners/Vessella_Meadows.png" },
+  { name: "Sakat", src: "/partners/sakat.png" },
+  { name: "Magna", src: "/partners/magna.png" },
+  { name: "Sri Srinivasa", src: "/partners/srisrinivasa.png" },
+  { name: "Virchows", src: "/partners/virchows.png" },
+  { name: "ATZ", src: "/partners/atz.png" },
+  { name: "Raghavendra", src: "/partners/raghavendra.png" },
+  { name: "Kala", src: "/partners/kala.png" },
 ];
 
 type HeroStat = { icon: ReactNode; n: string; s: string; l: string };
+
 const HERO_STATS: HeroStat[] = [
-  { icon: <Star strokeWidth={1.6} />, n: "3,500", s: "+", l: "Live Installations" },
-  { icon: <HardHat strokeWidth={1.6} />, n: "24", s: "×7", l: "Service Engineers" },
-  { icon: <ShieldCheck strokeWidth={1.6} />, n: "98", s: "%", l: "AMC Renewal" },
-  { icon: <MapPin strokeWidth={1.6} />, n: "15", s: "+", l: "Cities Across South India" },
+  { icon: <Building2 strokeWidth={1.6} />, n: "3,500", s: "+", l: "Live installations" },
+  { icon: <HardHat strokeWidth={1.6} />, n: "24", s: "×7", l: "Service engineers" },
+  { icon: <ShieldCheck strokeWidth={1.6} />, n: "98", s: "%", l: "AMC renewal" },
+  { icon: <MapPin strokeWidth={1.6} />, n: "15", s: "+", l: "Cities served" },
 ];
 
 type Product = {
@@ -155,12 +179,11 @@ const FAQS: Faq[] = [
 ];
 
 /* card hover shadow + border helpers reused across sections */
-const CARD_HOVER =
-  "hover:[translate:0_-6px] hover:border-[rgba(217,58,43,0.28)] hover:shadow-[0_30px_60px_rgba(23,24,26,0.13)]";
 
 export default function Home() {
   const [phase, setPhase] = useState("lobby"); // lobby | arming | open | done
   const [showAllFaqs, setShowAllFaqs] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0); // single-open accordion
   const reduced = useRef(false);
 
   useEffect(() => {
@@ -196,10 +219,10 @@ export default function Home() {
     setTimeout(() => { ding(); setPhase("open"); }, r ? 50 : 700);
     setTimeout(() => {
       setPhase("done");
-      /* once the doors are open and the page is unlocked, ride to the chosen floor */
+     
       if (target) {
         setTimeout(() => {
-          document.getElementById(target)?.scrollIntoView({ behavior: r ? "auto" : "smooth", block: "start" });
+          window.location.hash = `#${target}`;
         }, 80);
       }
     }, r ? 120 : 2050);
@@ -213,78 +236,126 @@ export default function Home() {
       {phase !== "done" && <Doors phase={phase} />}
       {preArrival && <Lobby onSelect={enter} fading={phase !== "lobby"} reduced={reduced.current} />}
 
-      {/* the page rides up like an arriving lift while the doors open; the
-          wrapper also locks scroll during the intro (no document.body needed).
-          Nav lives inside so the locked region spans the full page height. */}
+   
       <div
         className={cn(
-          "transition-transform duration-[1600ms] [transition-timing-function:var(--ease-out)]",
+          "transition-transform [transition-duration:1600ms] [transition-timing-function:var(--ease-out)]",
           locked && "h-screen overflow-hidden",
           preArrival ? "translate-y-[7vh]" : "translate-y-0"
         )}
       >
         <Nav />
         {/* ─── FLOOR G · HERO ─── */}
-        <section id="hero" className="hero-bg relative isolate -mt-20 flex min-h-[100svh] flex-col overflow-hidden pt-[20px] pb-10 text-white">
-          <div className="absolute inset-y-0 right-0 -z-10 w-[62%]" aria-hidden="true">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/design/hero-cabin.png" alt="" className="h-full w-full object-cover object-[43%_center]" />
-            {/* <div className="hero-shade absolute inset-0" /> */}
+        <section id="hero" className="relative isolate -mt-20 flex min-h-[100svh] flex-col overflow-hidden bg-[#f3ede3] pt-[104px] pb-6 text-[#17181a] sm:pb-8">
+
+          <div className="absolute inset-0 -z-10" aria-hidden="true">
+            <Image
+              src="/design/hero-cabin-new.png"
+              alt=""
+              fill
+              priority
+              quality={88}
+              sizes="100vw"
+              
+              className="object-cover object-[64%_42%] md:object-center"
+            />
+            <div className="absolute inset-0 bg-hero-wash-mobile md:bg-hero-wash" />
           </div>
 
-          <div className={cn(WRAP, "mt-auto flex flex-col items-start")}>
-            <div className="mb-[17px] inline-flex items-center gap-2.5 rounded-full border border-white/[0.22] bg-white/[0.06] py-2 pl-[15px] pr-[18px] text-[10px] font-medium uppercase tracking-[0.2em] text-white/[0.82] backdrop-blur-[10px] [animation:heroRise_0.8s_var(--ease-out)_both_0.04s] before:h-[7px] before:w-[7px] before:rounded-full before:bg-[#d93a2b] before:content-['']">
-              Built in Hyderabad · Trusted across South India
-            </div>
-            <h1 className="text-[clamp(40px,4.8vw,66px)] font-bold leading-[1.02] tracking-[-0.01em] [animation:heroRise_0.8s_var(--ease-out)_both_0.1s]">
-              South India’s
-              <br />
-              <span className="text-[#d93a2b]">Most Trusted</span>
-              <br />
-              Elevator Company<span className="text-[#d93a2b]">.</span>
-            </h1>
-            <p className="mt-5 mb-11 max-w-[520px] text-[17px] leading-[1.59] text-white/[0.72] [animation:heroRise_0.8s_var(--ease-out)_both_0.18s]">
-              Designing, manufacturing and maintaining elevators for homes, apartments, hospitals, hotels and commercial buildings since 2017.
-            </p>
-            <div className="flex flex-wrap items-center gap-4 [animation:heroRise_0.8s_var(--ease-out)_both_0.26s]">
-              <Button asChild size="lg" className="[&_svg]:transition-transform [&:hover_svg]:translate-x-[3px]">
-                <a href="#cta">Get Free Site Survey <ArrowRight aria-hidden="true" /></a>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="border-white/30 bg-transparent text-white shadow-none hover:border-white/60 hover:bg-white/10">
-                <a href="#products">View Elevator Series</a>
-              </Button>
+        
+          <div className={cn(WRAP, "flex flex-1 flex-col justify-start pb-6 lg:pt-11 mt-8")}>
+            <div className="max-w-[620px]">
+              <div
+                style={{ animationDelay: "0.04s" }}
+                className="mb-6 inline-flex items-center gap-2.5 rounded-full bg-white/75 py-[7px] pl-[13px] pr-4 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#5f6165] shadow-[0_1px_2px_rgba(23,24,26,0.04)] ring-1 ring-inset ring-black/[0.07] backdrop-blur-[8px] animate-hero-rise before:h-[6px] before:w-[6px] before:shrink-0 before:rounded-full before:bg-[#d93a2b] before:content-['']"
+              >
+             
+                <span>Built in Hyderabad<span className="hidden sm:inline"> · Trusted across South India</span></span>
+              </div>
+              <h1
+                style={{ animationDelay: "0.1s" }}
+                className="text-[clamp(38px,5.1vw,66px)] font-bold leading-[1.1] animate-hero-rise"
+              >
+                South India’s
+                <br />
+                <span className="text-[#d93a2b]">Most Trusted</span>
+                <br />
+                Elevator Company<span className="text-[#d93a2b]">.</span>
+              </h1>
+              <p
+                style={{ animationDelay: "0.16s" }}
+                className="mt-6 mb-8 max-w-[500px] text-[17px] leading-[1.62] text-[#45474b] [text-wrap:pretty] animate-hero-rise"
+              >
+                Designing, manufacturing and maintaining elevators for homes, apartments, hospitals, hotels and commercial buildings since 2017.
+              </p>
+              <div
+                style={{ animationDelay: "0.22s" }}
+                className="flex flex-col items-stretch gap-3 animate-hero-rise sm:flex-row sm:items-center sm:gap-4"
+              >
+                <Button asChild size="lg" className="w-full sm:w-auto [&_svg]:transition-transform [&:hover_svg]:translate-x-[3px]">
+                  <Link href="#cta">Get Free Site Survey <ArrowRight aria-hidden="true" /></Link>
+                </Button>
+                <Button asChild variant="outline" size="lg" className="w-full bg-white border border-neutral-100  sm:w-auto">
+                  <Link href="#products">View Elevator Series</Link>
+                </Button>
+              </div>
             </div>
           </div>
 
-          <div className={cn(WRAP, "mt-auto")}>
-            <Reveal className="flex min-h-[84px] flex-wrap items-center justify-between gap-y-4 rounded-3xl border border-white/[0.21] bg-black/[0.32] px-10 py-3 backdrop-blur-[33px]">
-              {HERO_STATS.flatMap((st, i) => {
-                const item = (
-                  <div key={st.l} className="flex items-center gap-3">
-                    <span className="flex shrink-0 text-[#d93a2b] [&_svg]:h-[40px] [&_svg]:w-[40px]" aria-hidden="true">{st.icon}</span>
-                    <span className="flex flex-col gap-0.5">
-                      <b className="text-[28px] font-bold leading-none text-white">
-                        {st.n}<em className="not-italic text-white ">{st.s}</em>
-                      </b>
-                      <span className="text-[12px] font-medium text-white/55">{st.l}</span>
-                    </span>
-                  </div>
-                );
-                return i < HERO_STATS.length - 1
-                  ? [item, <span key={`div-${i}`} aria-hidden="true" className="h-[50px] w-px shrink-0 bg-white/20 max-md:hidden" />]
-                  : [item];
-              })}
-            </Reveal>
+          <div className={WRAP}>
+            <dl
+              style={{ animationDelay: "0.3s" }}
+              className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-[24px] bg-white/90 px-5 py-4 shadow-[0_18px_44px_rgba(23,24,26,0.1),0_2px_6px_rgba(23,24,26,0.05)] ring-1 ring-inset ring-black/[0.06] backdrop-blur-[12px] animate-hero-rise sm:px-7 sm:py-[18px] lg:grid-cols-4 lg:gap-x-0 lg:py-[14px]"
+            >
+              {HERO_STATS.map((st, i) => (
+                <div
+                  key={st.l}
+                  className={cn(
+                   
+                    "flex items-center gap-2.5 sm:gap-3",
+                   
+                    i > 0 &&
+                      "lg:relative lg:before:absolute lg:before:left-0 lg:before:top-1/2 lg:before:h-8 lg:before:w-px lg:before:-translate-y-1/2 lg:before:bg-[rgba(23,24,26,0.1)]",
+                    "lg:justify-center lg:px-5"
+                  )}
+                >
+                  <span
+                    className="flex shrink-0 text-[#d93a2b] [&_svg]:h-8 [&_svg]:w-8 sm:[&_svg]:h-9 sm:[&_svg]:w-9"
+                    aria-hidden="true"
+                  >
+                    {st.icon}
+                  </span>
+                  {/* dt must precede dd in the DOM; column-reverse puts the
+                      number on top where it belongs visually */}
+                  <span className="flex flex-col-reverse">
+                    {/* two lines are reserved on the 2×2 phone grid so a label
+                        that wraps can't drop its own number out of line with
+                        the one beside it */}
+                    <dt className="mt-1 min-h-[30px] text-[12px] font-medium leading-tight text-[#6a6c70] sm:min-h-0">{st.l}</dt>
+                    <dd className="text-[24px] font-bold leading-none tracking-[-0.02em] text-[#17181a] [font-variant-numeric:tabular-nums]">
+                      {st.n}
+                      {st.s}
+                    </dd>
+                  </span>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
 
         {/* ─── CLIENT LOGO STRIP ─── */}
         <section aria-label="Clients we’ve worked with" className="overflow-hidden bg-[#f7f7f7] py-[30px] text-center">
-          <div className="mb-[22px] text-[11px] font-semibold uppercase tracking-[0.24em] text-black">Clients we’ve worked with</div>
+          <div className="mb-[22px] text-[11px] font-semibold uppercase tracking-[0.24em] text-black">Clients associated with us</div>
           <div className="group relative [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]" aria-hidden="true">
-            <div className="flex w-max items-center gap-[68px] [animation:marquee_42s_linear_infinite] group-hover:[animation-play-state:paused]">
-              {[...PARTNERS, ...PARTNERS].map((name, i) => (
-                <span key={i} className="shrink-0 whitespace-nowrap text-[16px] font-bold uppercase tracking-[0.06em] text-black/40">{name}</span>
+            <div className="flex w-max items-center gap-[64px] animate-marquee group-hover:[animation-play-state:paused]">
+              {[...PARTNERS, ...PARTNERS].map((p, i) => (
+                <img
+                  key={i}
+                  src={p.src}
+                  alt={p.name}
+                  loading="lazy"
+                  className="h-[42px] w-auto max-w-[150px] shrink-0 object-contain opacity-80 transition duration-300 hover:opacity-100"
+                />
               ))}
             </div>
           </div>
@@ -305,11 +376,10 @@ export default function Home() {
                 <Reveal
                   key={p.code}
                   delay={i * 80}
-                  className={cn("group flex flex-col overflow-hidden rounded-3xl border border-[rgba(23,24,26,0.1)] bg-white", CARD_HOVER)}
+                  className="group flex flex-col overflow-hidden rounded-3xl border border-[rgba(23,24,26,0.1)] bg-white"
                 >
                   <div className="relative h-[191px] shrink-0 overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.img} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    <Image src={p.img} alt="" fill sizes="(max-width: 680px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
                     <span className="absolute left-4 top-3 rounded-full border border-white/35 bg-black/[0.42] px-[13px] py-[7px] text-[11px] font-medium uppercase tracking-[0.14em] text-white backdrop-blur-[6px]">{p.badge}</span>
                   </div>
                   <div className="flex flex-1 flex-col px-[26px] pt-[26px] pb-[28px]">
@@ -337,7 +407,7 @@ export default function Home() {
                         );
                       })}
                     </div>
-                    <a
+                    <Link
                       href="#cta"
                       className={cn(
                         "mt-[18px] inline-flex h-11 items-center justify-center gap-[9px] rounded-xl text-[14.5px] font-bold transition-[transform,background-color] [&_svg]:h-[17px] [&_svg]:w-[17px] [&_svg]:transition-transform hover:[&_svg]:translate-x-[3px]",
@@ -347,7 +417,7 @@ export default function Home() {
                       )}
                     >
                       Explore {p.code} <ArrowRight aria-hidden="true" />
-                    </a>
+                    </Link>
                   </div>
                 </Reveal>
               ))}
@@ -371,7 +441,7 @@ export default function Home() {
                 <Reveal
                   key={w.title}
                   delay={i * 80}
-                  className="rounded-[18px] border border-[rgba(23,24,26,0.05)] bg-white p-[26px_24px] hover:[translate:0_-5px] hover:border-[rgba(217,58,43,0.18)] hover:shadow-[0_26px_52px_rgba(23,24,26,0.1)]"
+                  className="rounded-[18px] border border-[rgba(23,24,26,0.05)] bg-white p-[26px_24px] hover:border-[rgba(217,58,43,0.28)] hover:shadow-soft"
                 >
                   <div className="mb-[18px] flex h-[46px] w-[46px] items-center justify-center rounded-[13px] bg-[#d93a2b] text-white [&_svg]:h-5 [&_svg]:w-5">{w.icon}</div>
                   <h3 className="mb-2 text-[17px] font-bold leading-[1.2] text-[#17181a]">{w.title}</h3>
@@ -397,7 +467,7 @@ export default function Home() {
                 <Reveal
                   key={s.title}
                   delay={i * 80}
-                  className={cn("group flex flex-col overflow-hidden rounded-[20px] border border-[rgba(23,24,26,0.1)] bg-white", "hover:[translate:0_-6px] hover:border-[rgba(217,58,43,0.22)] hover:shadow-[0_30px_60px_rgba(23,24,26,0.13)]")}
+                  className="group flex flex-col overflow-hidden rounded-[20px] border border-[rgba(23,24,26,0.1)] bg-white hover:border-[rgba(217,58,43,0.28)] hover:shadow-soft"
                 >
                   <div className="relative h-[190px] shrink-0 bg-[#fffafa]">
                     <div className="absolute inset-0 flex items-center justify-center overflow-hidden [&>*]:h-auto [&>*]:max-h-[76%] [&>*]:w-[68%]">{s.art}</div>
@@ -433,9 +503,8 @@ export default function Home() {
             />
             <div className="grid grid-cols-2 gap-5 max-[680px]:grid-cols-1">
               {PROJECTS_PORTFOLIO.map((p, i) => (
-                <Reveal key={p.title} delay={i * 80} className="group relative h-[300px] overflow-hidden rounded-[20px] border border-[rgba(23,24,26,0.06)] hover:[translate:0_-5px] hover:shadow-[0_26px_54px_rgba(23,24,26,0.18)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.img} alt={p.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                <Reveal key={p.title} delay={i * 80} className="group relative h-[300px] overflow-hidden rounded-[20px] border border-[rgba(23,24,26,0.06)] hover:border-[rgba(217,58,43,0.28)] hover:shadow-soft">
+                  <Image src={p.img} alt={p.title} fill sizes="(max-width: 680px) 100vw, 50vw" className="object-cover transition-transform [transition-duration:600ms] ease-out group-hover:scale-[1.05]" />
                   <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent,rgba(12,13,14,0.92)_62%)] px-[21px] pt-16 pb-5 text-white">
                     <h4 className="text-[17px] font-bold">{p.title}</h4>
                     <span className="mt-1.5 block text-[11px] uppercase tracking-[0.12em] text-white/90">{p.meta}</span>
@@ -468,42 +537,90 @@ export default function Home() {
         </section>
 
         {/* ─── FLOOR 6 · FAQ ─── */}
-        <section id="faq" className="relative z-[2] bg-[#f4f3f2] pt-10">
-          <div className={WRAP}>
-            <div className="relative z-[2] -mb-[140px] rounded-[44px] border border-black/10 bg-white px-[clamp(24px,6vw,120px)] pt-[43px] pb-[64px] shadow-[0_63px_88px_rgba(118,118,118,0.25)]">
-              <SectionHead
-                headClass="mb-10"
-                tag={<><span className="text-[#d93a2b]">FLOOR 6</span> · Frequently asked questions</>}
-                title={<>Answers to common <span className="text-[#d93a2b]">questions</span>.</>}
-                sub="Practical answers to the questions buyers, building managers and project consultants most often ask before specifying or contracting Sneha Elev8r."
-              />
-              <div className="mx-auto flex max-w-[760px] flex-col">
-                {(showAllFaqs ? FAQS : FAQS.slice(0, 4)).map((f, i) => (
-                  <details key={f.q} open={i === 0 && !showAllFaqs} className="group border-b border-[rgba(23,24,26,0.12)] first:border-t">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-[19px] text-[16px] font-semibold text-[#17181a] transition-colors marker:hidden hover:text-[#d93a2b] [&::-webkit-details-marker]:hidden">
-                      <span>{f.q}</span>
-                      <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border border-[rgba(23,24,26,0.24)] text-[15px] leading-none text-[#17181a] transition-[transform,background-color,color,border-color] duration-[250ms] group-open:rotate-45 group-open:border-[#d93a2b] group-open:bg-[#d93a2b] group-open:text-white" aria-hidden="true">+</span>
-                    </summary>
-                    <p className="pb-[19px] text-[14px] leading-[1.65] text-[#5a5c60]">{f.a}</p>
-                  </details>
-                ))}
-              </div>
-              {FAQS.length > 4 && (
-                <div className="mt-[30px] flex justify-center">
-                  <Button variant="outline" size="sm" onClick={() => setShowAllFaqs((v) => !v)}>
-                    {showAllFaqs ? "Show less" : `Show ${FAQS.length - 4} more`}
-                    <ChevronDown aria-hidden="true" style={{ transform: showAllFaqs ? "rotate(180deg)" : "none" }} />
-                  </Button>
+        {/* the card floats on a full-bleed split backdrop — white behind its top
+            half, brand-red behind its bottom half — so it reads as half on white
+            and half on the red that carries down into the CTA below */}
+        <section id="faq" className="relative z-[2]">
+          {/* split backdrop — white top anchored to a FIXED height so the
+              white/red boundary stays put as answers open/close (only the red
+              extends further down toward the CTA, it never travels up) */}
+          <div aria-hidden="true" className="absolute inset-0 z-0 flex flex-col">
+            <div className="h-[300px] bg-white sm:h-[360px]" />
+            <div className="flex-1 bg-[#d93a2b]" />
+          </div>
+          <div className={cn(WRAP, "relative z-10")}>
+            <div className="rounded-[24px] border border-black/10 bg-white px-6 py-10 shadow-[0_40px_80px_rgba(23,24,26,0.14)] sm:rounded-[36px] sm:px-10 sm:py-14 lg:px-16 lg:py-16">
+              <div className="grid gap-x-16 gap-y-9 lg:grid-cols-[0.82fr_1.18fr]">
+                {/* left rail — heading; sticks alongside the list on desktop */}
+                <Reveal className="flex flex-col items-start gap-[18px] text-left lg:sticky lg:top-28 lg:self-start">
+                  <span className={FLOOR_TAG}><span className="text-[#d93a2b]">FLOOR 6</span> · FAQ</span>
+                  <h2 className="text-[clamp(28px,3.4vw,42px)] font-bold leading-[1.07] tracking-[-0.02em] text-[#17181a]">
+                    Answers to common <span className="text-[#d93a2b]">questions</span>.
+                  </h2>
+                  <p className="text-[15px] leading-[1.65] text-[#5a5c60] lg:max-w-[330px]">
+                    Practical answers to the questions buyers, building managers and project consultants most often ask before specifying or contracting Sneha Elev8r.
+                  </p>
+                  <Link
+                    href="#cta"
+                    className="mt-1 inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#d93a2b] [&_svg]:h-[16px] [&_svg]:w-[16px] [&_svg]:transition-transform hover:[&_svg]:translate-x-[3px]"
+                  >
+                    Still have a question? Talk to us <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Reveal>
+
+                {/* accordion — single-open: opening one auto-closes the rest */}
+                <div className="flex flex-col">
+                  {(showAllFaqs ? FAQS : FAQS.slice(0, 4)).map((f, i) => {
+                    const open = openFaq === i;
+                    return (
+                      <div key={f.q} className="group border-b border-[rgba(23,24,26,0.1)] first:border-t">
+                        <button
+                          type="button"
+                          onClick={() => setOpenFaq(open ? null : i)}
+                          aria-expanded={open}
+                          className="flex w-full cursor-pointer items-center justify-between gap-4 py-[18px] text-left text-[15.5px] font-semibold text-[#17181a] transition-colors hover:text-[#d93a2b] sm:text-[16px]"
+                        >
+                          <span>{f.q}</span>
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-full border text-[16px] leading-none transition-[transform,background-color,color,border-color] [transition-duration:250ms]",
+                              open
+                                ? "rotate-45 border-[#d93a2b] bg-[#d93a2b] text-white"
+                                : "border-[rgba(23,24,26,0.2)] text-[#17181a] group-hover:border-[#d93a2b]"
+                            )}
+                          >
+                            +
+                          </span>
+                        </button>
+                        {/* grid-rows 0fr→1fr gives a smooth height transition, Tailwind-only */}
+                        <div className={cn("grid transition-[grid-template-rows] duration-300 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+                          <div className="overflow-hidden">
+                            <p className="max-w-[560px] pb-[18px] text-[14px] leading-[1.65] text-[#5a5c60]">{f.a}</p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {FAQS.length > 4 && (
+                    <div className="mt-6 flex justify-center lg:justify-start">
+                      <Button variant="outline" size="sm" onClick={() => setShowAllFaqs((v) => !v)}>
+                        {showAllFaqs ? "Show less" : `Show ${FAQS.length - 4} more`}
+                        <ChevronDown aria-hidden="true" style={{ transform: showAllFaqs ? "rotate(180deg)" : "none" }} />
+                      </Button>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           </div>
         </section>
 
         {/* ─── FLOOR 7 · CTA + FOOTER ─── */}
-        <section id="cta" className="cta-bg relative overflow-hidden pt-[220px] text-white">
+        <section id="cta" className="relative overflow-hidden bg-[#17181a] pt-[160px] text-white">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-cta-glow" />
           <Reveal className={cn(WRAP, "relative z-[1] flex flex-col items-center text-center")}>
-            <span className={cn(FLOOR_TAG, "mb-[21px] shadow-[0_10px_30px_rgba(0,0,0,0.22)]")}>
+            <span className="mb-[21px] inline-flex items-center gap-2 rounded-full bg-white py-2 pl-[14px] pr-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8e9094] before:text-[8px] before:leading-none before:text-[#d93a2b] before:content-['▲']">
               <span className="text-[#d93a2b]">FLOOR 7</span> · Enquire
             </span>
             <h2 className="max-w-[640px] text-[clamp(36px,4.6vw,58px)] font-bold leading-[1.04] tracking-[-0.02em] text-white">
@@ -512,39 +629,15 @@ export default function Home() {
             <p className="mx-auto mt-4 max-w-[634px] text-[17px] leading-[1.7] text-white/[0.84]">
               A 30-minute site survey gives you a costed proposal, a delivery timeline, and a clear picture of what your civil and electrical work needs to look like.
             </p>
-            <div className="mt-9 flex flex-wrap justify-center gap-[14px]">
-              <Button size="lg" className="bg-[#ff9e95] text-[#5a2420] shadow-none hover:bg-[#ffb0a8]">Book a Site Survey</Button>
-              <Button asChild variant="outline" size="lg" className="border-white/40 bg-transparent text-white shadow-none hover:border-white hover:bg-white/10">
-                <a href="tel:+919100812345">Call +91 91008 12345</a>
+            <div className="mt-9 flex w-full max-w-[380px] flex-col gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center sm:gap-[14px]">
+              <Button size="lg" className="w-full bg-white text-[#5a2420] shadow-none hover:bg-white/90 sm:w-auto">Book a Site Survey</Button>
+              <Button asChild variant="outline" size="lg" className="w-full border-white/40 bg-transparent text-white shadow-none hover:border-white hover:bg-white/10 sm:w-auto">
+                <Link href="tel:+919100812345">Call +91 91008 12345</Link>
               </Button>
             </div>
           </Reveal>
 
-          <footer className="relative pt-[88px]">
-            <div className={WRAP}>
-              <div className="grid grid-cols-[340px_1fr_1fr_1fr] gap-10 max-[680px]:grid-cols-2">
-                <div className="max-w-[340px] max-[680px]:col-span-2">
-                  <div className="mb-[18px] flex items-center gap-2.5 text-[16px] font-bold tracking-[0.08em] text-white">
-                    <Logo size={26} />
-                    <span><b className="font-bold text-[#ff4b36]">SNEHA</b> ELEV8R</span>
-                  </div>
-                  <p className="max-w-[300px] text-[14px] leading-[1.65] text-white/55">
-                    Engineered in Hyderabad, installed across South India. A flagship brand of the Sneha Group — manufacturing, installation and in-house service under one team.
-                  </p>
-                </div>
-                <FooterCol title="Products" links={[["#products", "SL Series"], ["#products", "VL Series"], ["#products", "RMG Series"], ["#products", "Compare series"]]} />
-                <FooterCol title="Company" links={[["#why", "Why Sneha Elev8r"], ["#services", "Services & AMC"], ["#projects", "Projects"], ["#faq", "FAQ"]]} />
-                <FooterCol title="Reach us" links={[["#cta", "Enquire now"], ["tel:+919100812345", "+91 91008 12345"], ["mailto:sales@snehaelev8r.com", "sales@snehaelev8r.com"], ["#hero", "Kondapur, Hyderabad"]]} />
-              </div>
-              <div className="mt-[52px] flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.12] py-[22px] text-[11px] tracking-[0.08em] text-white/50 max-[680px]:justify-start">
-                <span>© 2026 Sneha Elevators LLP. All rights reserved.</span>
-                <span>Kondapur, Hyderabad — 500084 · Telangana, India</span>
-              </div>
-            </div>
-            <div className="select-none pb-2 text-center text-[clamp(60px,15vw,190px)] font-bold leading-[0.8] tracking-[-0.02em] text-white/[0.05]" aria-hidden="true">
-              SNEHA ELEV8R
-            </div>
-          </footer>
+          <Footer />
         </section>
       </div>
     </>
@@ -583,18 +676,5 @@ function QuoteCard({ t, delay }: { t: Testimonial; delay: number }) {
         <span className="whitespace-nowrap text-[16px] font-bold text-[#17181a]">{t.rating}</span>
       </div>
     </Reveal>
-  );
-}
-
-function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
-  return (
-    <div>
-      <h5 className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">{title}</h5>
-      {links.map(([href, label]) => (
-        <a key={label} href={href} className="block py-1.5 text-[14.5px] text-white/[0.82] transition-[color,translate] duration-200 hover:text-white hover:[translate:3px_0]">
-          {label}
-        </a>
-      ))}
-    </div>
   );
 }

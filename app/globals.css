@@ -2,20 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens only. All component styling lives in Tailwind classes;
+   the heavy decorative gradients/shadows/keyframes live in tailwind.config.ts. */
 :root {
   /* Whole site font: Instrument Sans (loaded in layout.tsx as --font-b).
      Display and mono roles alias to it so the entire site uses one family. */
   --font-d: var(--font-b);
   --font-m: var(--font-b);
-  --red: #d93a2b;
-  --red-deep: #b22a1e;
-  --ink: #17181a;
-  --ink-2: #232427;
-  --steel: #8e9094;
-  --cream: #f4f1e8;
-  --cream-2: #ece8dc;
-  --paper: #fbfaf6;
-  --led: #ff4b36;
 
   /* shadcn/ui token surface — light theme mapped to the current brand */
   --background: 0 0% 100%;
@@ -39,355 +32,49 @@
   --ring: 6 70% 51%;
   --radius: 0.75rem;
 
-  /* craft easing curves (Emil / Ionic) — stronger than the CSS built-ins */
+  /* craft easing curves (also mirrored in tailwind.config as ease-smooth / ease-drawer) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  font-family: var(--font-b), sans-serif;
-  background: #fef8f7;
-  color: var(--ink);
-  overflow-x: hidden;
-}
-body.locked { overflow: hidden; height: 100vh; }
-::selection { background: var(--red); color: #fff; }
-a { color: inherit; text-decoration: none; }
-button { font-family: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 4px; }
 
-/* ============ LOBBY (lift-cabin interior) ============ */
-.lobby {
-  position: fixed; inset: 0; z-index: 100; overflow: hidden;
-  /* brushed stainless: side vignette + fine vertical grain + steel gradient */
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 14%, rgba(0, 0, 0, 0) 86%, rgba(0, 0, 0, 0.5) 100%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
-    linear-gradient(180deg, #46494f 0%, #303338 42%, #202226 100%);
-  display: flex; align-items: center; justify-content: center;
-  transition: opacity 0.45s ease;
-}
-/* wall panel seams */
-.lobby::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background:
-    linear-gradient(90deg, transparent calc(22% - 2px), rgba(0, 0, 0, 0.42) calc(22% - 1px), rgba(255, 255, 255, 0.05) 22%, transparent calc(22% + 1px)),
-    linear-gradient(90deg, transparent calc(78% - 2px), rgba(0, 0, 0, 0.42) calc(78% - 1px), rgba(255, 255, 255, 0.05) 78%, transparent calc(78% + 1px));
-}
-.lobby.gone { opacity: 0; pointer-events: none; }
-/* ceiling shadow + recessed light strip */
-.cab-ceiling {
-  position: absolute; top: 0; left: 0; right: 0; height: 130px; pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 75%);
-}
-.cab-ceiling::before {
-  content: ""; position: absolute; top: 26px; left: 50%; transform: translateX(-50%);
-  width: min(540px, 68vw); height: 8px; border-radius: 999px;
-  background: linear-gradient(180deg, #fff7ea, #efe1c6);
-  box-shadow: 0 0 22px 8px rgba(255, 241, 214, 0.3), 0 0 84px 36px rgba(255, 241, 214, 0.1);
-}
-/* warm pool of light falling from the strip */
-.cab-ceiling::after {
-  content: ""; position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
-  width: min(720px, 84vw); height: 260px; pointer-events: none;
-  background: radial-gradient(ellipse closest-side, rgba(255, 236, 200, 0.12), transparent 70%);
-}
-/* handrail */
-.cab-rail {
-  position: absolute; left: 7%; right: 7%; bottom: 98px; height: 13px; border-radius: 999px; pointer-events: none;
-  background: linear-gradient(180deg, #7a7e85 0%, #43464b 55%, #5d6167 100%);
-  box-shadow: 0 7px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-.cab-rail::before, .cab-rail::after {
-  content: ""; position: absolute; top: 9px; width: 8px; height: 24px;
-  background: linear-gradient(180deg, #3a3d41, #26282c); border-radius: 3px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-}
-.cab-rail::before { left: 26px; }
-.cab-rail::after { right: 26px; }
-/* floor shadow with a warm reflection pooling under the light strip */
-.cab-floor {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 110px; pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.78) 100%);
-}
-.cab-floor::before {
-  content: ""; position: absolute; left: 50%; transform: translateX(-50%); bottom: 0;
-  width: min(760px, 86vw); height: 72px;
-  background: radial-gradient(ellipse at 50% 100%, rgba(255, 236, 200, 0.09), transparent 70%);
-}
-/* skirting line where wall meets floor */
-.cab-floor::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 26px; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1) 20%, rgba(255, 255, 255, 0.1) 80%, transparent);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
-}
-.lobby-inner { position: relative; z-index: 1; width: min(520px, 92vw); text-align: center; padding: 10px 0; }
-/* engraved brand plaque */
-.lobby-brand {
-  display: inline-flex; align-items: center; justify-content: center; gap: 12px; margin: 0 auto 24px;
-  padding: 12px 24px; border-radius: 14px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.16));
-  border: 1px solid rgba(0, 0, 0, 0.45);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(255, 255, 255, 0.07);
-}
-.lobby-brand svg {
-  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.14));
-  opacity: 0.95;
-}
-/* etched-metal lettering: dark shadow above, light lip below */
-.lobby-brand .word {
-  font-family: var(--font-d), sans-serif; font-weight: 800; font-stretch: 110%;
-  letter-spacing: 0.14em; color: #d4564a; font-size: 22px; text-align: left; line-height: 1.05;
-  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 16px rgba(255, 75, 54, 0.22);
-}
-.lobby-brand .word span {
-  color: #eceded; font-weight: 600; display: block; letter-spacing: 0.28em; font-size: 15px;
-  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-.lobby-kicker {
-  font-family: var(--font-m), monospace; font-size: 11px; letter-spacing: 0.34em;
-  color: var(--steel); text-transform: uppercase; margin-bottom: 10px;
-}
-.lobby-title {
-  font-family: var(--font-d), sans-serif; font-weight: 800; font-stretch: 115%;
-  color: #fff; font-size: clamp(18px, 4.2vw, 32px); letter-spacing: 0.02em; margin-bottom: 4px;
-  white-space: nowrap;
-}
-.lobby-sub { color: #9a9ca0; font-size: 14px; margin-bottom: 26px; }
-/* console = call plate + skip bar, joined into one panel */
-.cop {
-  position: relative; width: 100%; margin: 0 auto; border-radius: 22px 22px 16px 16px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.5);
-}
-.plate {
-  position: relative;
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.016) 0 1px, transparent 1px 3px),
-    linear-gradient(160deg, #3b3d41 0%, #26282b 40%, #2e3033 60%, #1d1e21 100%);
-  border: 1px solid #4a4c50; border-bottom: none; border-radius: 22px 22px 0 0;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -2px 6px rgba(0, 0, 0, 0.4);
-  padding: 20px 24px 16px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
-}
-/* chamfered inner frame — the recessed face plate of the COP */
-.plate::before {
-  content: ""; position: absolute; inset: 7px 7px 0; border-radius: 15px 15px 0 0; pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.05); border-bottom: none;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-/* glossy LED floor display at the top of the panel */
-.plate-display {
-  grid-column: 1 / -1; position: relative; overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  height: 100px; margin: 4px 40px 6px; padding: 11px 18px; border-radius: 11px;
-  background: linear-gradient(180deg, #040505, #0e0f10 68%, #161719);
-  border: 1px solid #303236;
-  box-shadow:
-    inset 0 3px 10px rgba(0, 0, 0, 0.9),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-    0 1px 0 rgba(255, 255, 255, 0.07);
-}
-/* scanlines + glass sheen */
-.plate-display::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px);
-}
-.plate-display::after {
-  content: ""; position: absolute; top: 0; left: 8%; right: 30%; height: 45%; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent);
-  border-radius: 0 0 100% 100%;
-}
-.pd-arrow {
-  color: #2b7a4b; font-size: 12px; line-height: 1;
-  text-shadow: none; transition: color 0.2s ease;
-}
-.pd-arrow.go {
-  color: #35e07a;
-  text-shadow: 0 0 9px rgba(53, 224, 122, 0.85), 0 0 20px rgba(53, 224, 122, 0.4);
-  animation: pdBlink 0.9s ease-in-out infinite;
-}
-@keyframes pdBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-.pd-floor {
-  font-family: var(--font-m), monospace; font-weight: 700; font-size: 24px; line-height: 1;
-  min-width: 26px; text-align: center; color: var(--led);
-  text-shadow: 0 0 10px rgba(255, 75, 54, 0.85), 0 0 24px rgba(255, 75, 54, 0.4);
-}
-.pd-top { display: flex; align-items: center; gap: 12px; }
-.pd-rule { width: 102px; height: 1px; background: #2c2e31; }
-.pd-label {
-  font-family: var(--font-m), monospace; font-size: 9.5px; letter-spacing: 0.32em;
-  text-transform: uppercase; color: #96999d;
-}
-/* etched rating line, like the cabin's certification plate */
-.plate-cert {
-  grid-column: 1 / -1; text-align: center; padding-top: 6px;
-  font-family: var(--font-m), monospace; font-size: 9px; letter-spacing: 0.28em;
-  text-transform: uppercase; color: #737579;
-  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-/* etched panel label with fading rules either side */
-.plate-head {
-  grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 14px;
-  font-family: var(--font-m), monospace; font-size: 10px; letter-spacing: 0.34em;
-  text-transform: uppercase; color: #85878c; padding: 2px 6px 6px;
-  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-.plate-head::before, .plate-head::after {
-  content: ""; height: 1px; flex: 1;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14));
-}
-.plate-head::after { background: linear-gradient(90deg, rgba(255, 255, 255, 0.14), transparent); }
-/* corner screws — pinned to the outer corners of the whole console */
-.cop::after {
-  content: ""; position: absolute; inset: 0; border-radius: 20px; pointer-events: none; z-index: 3;
-  background-image:
-    radial-gradient(circle closest-side, #9fa3aa 0 22%, #4c4f54 45%, #17181a 62%, transparent 72%),
-    radial-gradient(circle closest-side, #9fa3aa 0 22%, #4c4f54 45%, #17181a 62%, transparent 72%),
-    radial-gradient(circle closest-side, #9fa3aa 0 22%, #4c4f54 45%, #17181a 62%, transparent 72%),
-    radial-gradient(circle closest-side, #9fa3aa 0 22%, #4c4f54 45%, #17181a 62%, transparent 72%);
-  background-size: 9px 9px; background-repeat: no-repeat;
-  background-position: 13px 13px, calc(100% - 13px) 13px, 13px calc(100% - 13px), calc(100% - 13px) calc(100% - 13px);
-}
-.call-btn {
-  display: flex; align-items: center; gap: 14px; text-align: left;
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #2e3033, #1f2124);
-  border: 1px solid #45474b; border-radius: 14px; padding: 12px 14px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 8px rgba(0, 0, 0, 0.3);
-  transition: transform 0.12s ease, border-color 0.2s ease; color: #fff;
-}
-.call-btn:hover { border-color: #6a6c70; transform: translateY(-2px); }
-.call-btn:active { transform: translateY(1px) scale(0.99); }
-/* first destination spans the full width of the panel */
-.call-btn.wide { grid-column: 1 / -1; }
-/* machined stainless call button: convex face, rim groove, engraved legend */
-.btn-ring {
-  position: relative; flex: 0 0 52px; height: 52px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  background:
-    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 46%),
-    radial-gradient(circle at 50% 115%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 45%),
-    radial-gradient(circle at 50% 50%, #4b4e54 0%, #34373c 58%, #232529 100%);
-  border: 1px solid #1b1c1f;
-  font-family: var(--font-m), monospace; font-weight: 600; font-size: 17px; color: #cfd1d4;
-  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.1);
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
-    inset 0 -4px 8px rgba(0, 0, 0, 0.5),
-    0 1px 0 rgba(255, 255, 255, 0.09),
-    0 5px 12px rgba(0, 0, 0, 0.45);
-  transition: all 0.25s ease;
-}
-.btn-ring::before {
-  content: ""; position: absolute; inset: 5px; border-radius: 50%; pointer-events: none;
-  border: 1px solid rgba(0, 0, 0, 0.45);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-/* raised braille dots under the legend, like a real machined button */
-.btn-ring::after {
-  content: ""; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-  width: 11px; height: 7px; pointer-events: none; opacity: 0.55;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0 1px, rgba(0, 0, 0, 0.4) 1.4px, transparent 1.8px);
-  background-size: 5px 4px; background-position: 0 0;
-}
-.call-btn:hover .btn-ring {
-  color: #fff; border-color: rgba(255, 75, 54, 0.5);
-  box-shadow:
-    0 0 0 2px rgba(255, 75, 54, 0.18),
-    0 0 16px rgba(255, 75, 54, 0.16),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
-    inset 0 -4px 8px rgba(0, 0, 0, 0.5),
-    0 5px 12px rgba(0, 0, 0, 0.45);
-}
-.call-btn:active .btn-ring {
-  transform: translateY(1px);
-  box-shadow:
-    inset 0 3px 8px rgba(0, 0, 0, 0.65),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
-    0 1px 0 rgba(255, 255, 255, 0.06);
-}
-.call-btn .t { font-family: var(--font-d), sans-serif; font-weight: 700; letter-spacing: 0.06em; font-size: 14px; text-transform: uppercase; }
-.call-btn .d { font-size: 11.5px; color: #96989c; margin-top: 2px; display: block; }
-/* lit: red halo ring + glowing legend — the metal face stays steel, like the real thing */
-.call-btn.lit .btn-ring {
-  color: #ffe9e5;
-  text-shadow: 0 0 12px rgba(255, 75, 54, 0.95), 0 0 4px rgba(255, 75, 54, 0.8);
-  border-color: rgba(255, 75, 54, 0.8);
-  box-shadow:
-    0 0 0 3px rgba(255, 75, 54, 0.85),
-    0 0 26px 6px rgba(255, 75, 54, 0.5),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.16),
-    inset 0 -4px 8px rgba(0, 0, 0, 0.5);
-}
-.call-btn.lit .btn-ring::before { border-color: rgba(255, 75, 54, 0.5); }
-.lobby-skip {
-  display: flex; align-items: center; justify-content: center; width: 100%; height: 54px; margin: 0;
-  background: #300400; border: 1px solid #4a4c50; border-radius: 0 0 16px 16px;
-  color: #fff; font-family: var(--font-m), monospace; font-size: 11px; letter-spacing: 0.24em;
-  text-transform: uppercase;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-.lobby-skip:hover { background: #430800; color: #fff; }
-
-/* ============ DOORS ============ */
-.doors { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: flex; }
-.doors .panel {
-  flex: 1; height: 100%; position: relative;
-  background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 8%),
-    repeating-linear-gradient(90deg, #2a2c2f 0px, #33353a 3px, #292b2e 6px),
-    linear-gradient(180deg, #313337, #1f2124);
-  background-blend-mode: overlay, normal, normal;
-  transition: transform 1.25s cubic-bezier(0.77, 0, 0.18, 1);
-}
-.doors .panel.left { border-right: 1px solid #0a0b0c; box-shadow: inset -18px 0 30px rgba(0, 0, 0, 0.45); }
-.doors .panel.right { border-left: 1px solid #0a0b0c; box-shadow: inset 18px 0 30px rgba(0, 0, 0, 0.45); }
-.doors .seam {
-  position: absolute; top: 0; bottom: 0; width: 3px; background: var(--led);
-  left: 50%; transform: translateX(-50%); opacity: 0;
-  box-shadow: 0 0 22px rgba(255, 75, 54, 0.9); transition: opacity 0.3s ease;
-}
-.doors.arming .seam { opacity: 1; }
-.doors.open .panel.left { transform: translateX(-101%); }
-.doors.open .panel.right { transform: translateX(101%); }
-.doors.open .seam { opacity: 0; }
-
-/* ============ SHARED KEYFRAMES ============ */
-@keyframes heroRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-
-/* ============ COMPLEX BACKGROUNDS (kept in CSS — not "simple") ============ */
-.hero-bg {
-  background:
-    radial-gradient(115% 85% at 60% 42%, rgba(122, 78, 40, 0.22), transparent 58%),
-    #0a0a0b;
-}
-.hero-shade {
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.22) 50%, rgba(11, 11, 13, 0) 100%);
-}
-.cta-bg { background: #17181a; }
-.cta-bg::before {
-  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 760px; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(ellipse 920px 520px at 50% 150px, rgba(255, 130, 110, 0.4), transparent 60%),
-    linear-gradient(180deg, #f4f3f2 0%, #f6d7d0 7%, #dc4b39 25%, #c42a19 42%, rgba(120, 26, 16, 0.55) 68%, rgba(23, 24, 26, 0) 100%);
+@layer base {
+  * {
+    @apply m-0 box-border p-0;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply overflow-x-hidden bg-[#fef8f7] font-sans text-ink antialiased;
+  }
+  /* anchor scrolling clears the sticky nav */
+  section[id] {
+    scroll-margin-top: 72px;
+  }
+  ::selection {
+    @apply bg-brand text-white;
+  }
+  a {
+    @apply text-inherit no-underline;
+  }
+  button {
+    @apply cursor-pointer font-[inherit];
+  }
+  :focus-visible {
+    @apply rounded outline outline-[3px] outline-offset-[3px] outline-brand;
+  }
 }
 
-/* ============ SCROLL REVEAL (per-property durations kept in CSS) ============ */
-.reveal {
-  opacity: 0; transform: translateY(28px);
-  transition:
-    opacity 0.7s var(--ease-out) var(--d, 0s), transform 0.7s var(--ease-out) var(--d, 0s),
-    translate 0.3s var(--ease-out), box-shadow 0.3s ease, border-color 0.3s ease;
-}
-.reveal.reveal-in { opacity: 1; transform: none; }
-
+/* Accessibility: honour the OS "reduce motion" setting site-wide. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .reveal { opacity: 1 !important; transform: none !important; }
-  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }
