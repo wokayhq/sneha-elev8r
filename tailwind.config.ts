@@ -195,16 +195,19 @@ const config: Config = {
         // washing the subject is what made the old version look muddy.
         "hero-wash":
           "linear-gradient(180deg, rgba(243,237,227,0.5) 0%, transparent 16%), linear-gradient(0deg, rgba(243,237,227,0.66) 0%, transparent 26%), linear-gradient(95deg, rgba(243,237,227,0.97) 0%, rgba(243,237,227,0.94) 30%, rgba(243,237,227,0.76) 42%, rgba(243,237,227,0.4) 54%, rgba(243,237,227,0.12) 65%, transparent 74%)",
-        // White variant of the hero wash, matching the SL Series hero (Figma
-        // 290:29): the wash holds SOLID and then falls off fast, rather than
-        // fading from 0% — that hard-then-quick profile is what makes the SL hero
-        // read as a white page with a photo let into it. Same three layers as the
-        // cream version so the nav and the floating stats card stay seated: (1) a
-        // thin top scrim, (2) a bottom fade, (3) the horizontal wash. The solid
-        // stop sits at 42% rather than SL's 38.8% because the home copy column is
-        // wider (620px vs 491px) and would otherwise run into the falloff.
+        // White hero wash, matching the SL Series hero (Figma 290:29). ONE layer,
+        // applied to a left-anchored panel — deliberately not the cream version's
+        // three full-width layers, because a top scrim and bottom fade veil the
+        // photo across the whole frame and the right side has to stay clean.
+        //
+        // The panel is 70% of the viewport and this gradient holds fully opaque
+        // for its first 70% (= 49% of the viewport, clearing by 70%), so the copy
+        // column sits on solid white and the falloff happens in dead space
+        // between the copy and the cabin. Holding solid and then dropping fast is
+        // what makes the hero read as a white page with a photo let into it,
+        // rather than a photo behind a haze.
         "hero-wash-white":
-          "linear-gradient(180deg, rgba(255,255,255,0.5) 0%, transparent 16%), linear-gradient(0deg, rgba(255,255,255,0.72) 0%, transparent 26%), linear-gradient(90deg, #ffffff 0%, #ffffff 42%, rgba(255,255,255,0) 60%)",
+          "linear-gradient(90deg, #ffffff 0%, #ffffff 70%, rgba(255,255,255,0) 100%)",
         // Mobile has no room for a side-by-side split, so the photo becomes a
         // vertical composition instead: near-solid cream behind the copy, then
         // the cabin reads clearly through the lower third rather than being

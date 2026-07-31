@@ -129,11 +129,11 @@ export default function Home() {
 
               className="object-cover object-[64%_42%] md:object-center"
             />
-            {/* white wash, matching the SL Series hero. The old cream pair
-                (bg-hero-wash / -mobile) is still in the config if this needs to
-                go back. Only the desktop layer is referenced now — this whole
-                block is `hidden lg:block`, so the mobile variant never applied. */}
-            <div className="absolute inset-0 bg-hero-wash-white" />
+            {/* White wash, matching the SL Series hero: a left-anchored panel, so
+                the right side of the photo is never covered by anything. The old
+                cream pair (bg-hero-wash / -mobile) is still in the config if this
+                needs to go back. */}
+            <div className="absolute inset-y-0 left-0 w-[70%] bg-hero-wash-white" />
           </div>
 
 
