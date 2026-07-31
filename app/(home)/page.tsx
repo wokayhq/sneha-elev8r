@@ -110,7 +110,7 @@ export default function Home() {
             Below lg it becomes Figma's mobile hero (node 219:6909): flat warm
             background with a soft glow instead of the cabin photo, 32px
             headline, and the four stats in a bordered card. */}
-        <section id="hero" className="relative isolate -mt-20 flex flex-col overflow-hidden bg-[#faf7f1] pb-[22px] pt-[133px] text-[#17181a] lg:min-h-[100svh] lg:bg-[#f3ede3] lg:pb-8 lg:pt-[104px]">
+        <section id="hero" className="relative isolate -mt-20 flex flex-col overflow-hidden bg-white pb-[22px] pt-[133px] text-[#17181a] lg:min-h-[100svh] lg:pb-8 lg:pt-[104px]">
 
           {/* mobile-only glow (Figma 219:6910) */}
           <div
@@ -129,7 +129,11 @@ export default function Home() {
 
               className="object-cover object-[64%_42%] md:object-center"
             />
-            <div className="absolute inset-0 bg-hero-wash-mobile md:bg-hero-wash" />
+            {/* white wash, matching the SL Series hero. The old cream pair
+                (bg-hero-wash / -mobile) is still in the config if this needs to
+                go back. Only the desktop layer is referenced now — this whole
+                block is `hidden lg:block`, so the mobile variant never applied. */}
+            <div className="absolute inset-0 bg-hero-wash-white" />
           </div>
 
 

@@ -315,7 +315,9 @@ export default function Nav({ onLogoClick }: { onLogoClick?: () => void }) {
           "pointer-events-auto relative flex items-center justify-between py-[13px] px-5 transition-[background-color,border-color,box-shadow] duration-300 md:px-[max(24px,calc((100%-1200px)/2))]",
           solid
             ? "border-b border-[rgba(23,24,26,0.08)] bg-[rgba(255,255,255,0.9)] shadow-[0_12px_34px_rgba(23,24,26,0.08)] backdrop-blur-[16px] backdrop-saturate-150"
-            : "border-b border-[rgba(23,24,26,0.06)] bg-[rgba(250,247,241,0.62)] backdrop-blur-[12px] backdrop-saturate-150"
+            // white frost, not the old cream — the hero behind it is white now,
+            // and a warm tint left a visible band across the top of the page
+            : "border-b border-[rgba(23,24,26,0.06)] bg-[rgba(255,255,255,0.72)] backdrop-blur-[12px] backdrop-saturate-150"
         )}
       >
         {onLogoClick ? (
