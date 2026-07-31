@@ -5,10 +5,12 @@
 /* Design tokens only. All component styling lives in Tailwind classes;
    the heavy decorative gradients/shadows/keyframes live in tailwind.config.ts. */
 :root {
-  /* Whole site font: Instrument Sans (loaded in layout.tsx as --font-b).
-     Display and mono roles alias to it so the entire site uses one family. */
-  --font-d: var(--font-b);
-  --font-m: var(--font-b);
+  /* Site typefaces (loaded in layout.tsx): Geist for titles/headings, Inter
+     for body copy, Geist Mono for mono. Tailwind maps font-display → --font-d,
+     font-sans → --font-b, font-mono → --font-m. */
+  --font-d: var(--font-geist);
+  --font-b: var(--font-inter);
+  --font-m: var(--font-geist-mono);
 
   /* shadcn/ui token surface — light theme mapped to the current brand */
   --background: 0 0% 100%;
@@ -46,7 +48,17 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply overflow-x-hidden bg-[#fef8f7] font-sans text-ink antialiased;
+    @apply overflow-x-hidden bg-white font-sans text-ink antialiased;
+  }
+  /* Titles/headings default to Geist; everything else inherits Inter from body,
+     so a heading never has to remember to add `font-display`. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display;
   }
   /* anchor scrolling clears the sticky nav */
   section[id] {

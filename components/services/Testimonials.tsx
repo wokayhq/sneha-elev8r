@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Star } from "lucide-react";
+import { CONTAINER } from "@/lib/utils";
 import { testimonials } from "@/lib/service-content";
 
 export function Testimonials() {
@@ -13,8 +14,8 @@ export function Testimonials() {
 
   return (
     <section className="bg-wash pb-24">
-      <div className="mx-auto max-w-6xl px-7">
-        <figure className="rounded-3xl border border-line bg-white p-10 lg:p-14">
+      <div className={CONTAINER}>
+        <figure className="rounded-3xl border border-line bg-white p-10 shadow-soft lg:p-14">
           <div className="flex gap-1 text-brand" aria-label="Rated 5 out of 5">
             {Array.from({ length: 5 }).map((_, i) => (
               <Star key={i} className="h-4 w-4 fill-current" strokeWidth={0} />
@@ -27,12 +28,12 @@ export function Testimonials() {
 
           <div className="mt-9 flex flex-wrap items-end justify-between gap-6">
             <figcaption>
-              <div className="font-display text-[15px] font-semibold text-ink">{item.name}</div>
-              <div className="mt-0.5 text-[13.5px] text-ink-45">{item.role}</div>
+              <div className="font-display text-body-lg font-semibold text-ink">{item.name}</div>
+              <div className="mt-0.5 text-body-sm text-ink-70">{item.role}</div>
             </figcaption>
 
             <div className="flex items-center gap-3">
-              <span className="mr-1 text-[13px] tabular-nums text-ink-45">
+              <span className="mr-1 text-caption tabular-nums text-ink-45">
                 {index + 1} / {total}
               </span>
               <button

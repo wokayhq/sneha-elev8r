@@ -1,11 +1,12 @@
 import { ArrowRight, MessageCircle, Phone } from "lucide-react";
 import { LinkButton } from "@/components/ui/LinkButton";
+import { CONTAINER } from "@/lib/utils";
 
 export function ServiceCta() {
   return (
     <section id="request" className="scroll-mt-24 bg-white pb-24">
-      <div className="mx-auto max-w-6xl px-7">
-        <div className="relative overflow-hidden rounded-3xl bg-brand px-8 py-16 text-center text-white lg:px-16">
+      <div className={CONTAINER}>
+        <div className="relative overflow-hidden rounded-3xl bg-brand px-8 py-16 text-center text-white shadow-soft lg:px-16">
           <div
             className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10"
             aria-hidden="true"
@@ -16,10 +17,10 @@ export function ServiceCta() {
           />
 
           <div className="relative">
-            <h2 className="mx-auto max-w-[18ch] font-display text-[clamp(28px,3.4vw,42px)] font-semibold leading-[1.1] tracking-[-0.025em]">
+            <h2 className="mx-auto max-w-[18ch] font-display text-h2 font-semibold">
               Talk to a service engineer
             </h2>
-            <p className="mx-auto mt-5 max-w-[48ch] text-[16.5px] leading-relaxed text-white/80">
+            <p className="mx-auto mt-5 max-w-[48ch] text-body-lg text-white/80">
               Tell us your building and lift type. We will come back with a response plan and a
               clear AMC quote, usually within one working day.
             </p>
@@ -35,7 +36,7 @@ export function ServiceCta() {
               </LinkButton>
             </div>
 
-            <div className="mt-10 flex items-center justify-center gap-2.5 text-[14.5px] text-white/80">
+            <div className="mt-10 flex items-center justify-center gap-2.5 text-body-sm text-white/80">
               <Phone className="h-4 w-4" strokeWidth={2} />
               Lift stuck right now? Call
               <a

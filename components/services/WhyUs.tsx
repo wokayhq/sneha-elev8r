@@ -1,12 +1,13 @@
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { CONTAINER } from "@/lib/utils";
 import { whyUs } from "@/lib/service-content";
 
 export function WhyUs() {
   return (
     <section className="bg-wash py-24">
-      <div className="mx-auto max-w-6xl px-7">
+      <div className={CONTAINER}>
         <SectionHeading eyebrow={whyUs.eyebrow} title={whyUs.title} body={whyUs.body} />
 
         <div className="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -17,14 +18,14 @@ export function WhyUs() {
                   <Icon name={card.icon} className="h-5 w-5" />
                 </span>
 
-                <h3 className="mt-6 font-display text-[17px] font-semibold tracking-[-0.015em] text-ink">
+                <h3 className="mt-6 font-display text-h4 font-semibold text-ink">
                   {card.title}
                 </h3>
-                <p className="mt-3 flex-1 text-[14.5px] leading-relaxed text-ink-70">
+                <p className="mt-3 flex-1 text-body-sm text-ink-70">
                   {card.body}
                 </p>
 
-                <div className="mt-6 border-t border-line-soft pt-4 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-brand">
+                <div className="mt-6 border-t border-line-soft pt-4 text-caption font-semibold uppercase tracking-[0.08em] text-brand">
                   {card.stat}
                 </div>
               </article>

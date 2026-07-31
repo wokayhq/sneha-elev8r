@@ -1,21 +1,27 @@
 "use client";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import Logo from "./Logo";
 import { cn } from "@/lib/utils";
+import { Volume2, VolumeX } from "lucide-react";
 
-type Floor = { key: string; target: string; title: string; desc: string; wide?: boolean };
+type Floor = { key: string; target: string; title: string; desc: string; primary?: boolean };
 
-/* The call-panel buttons double as a site directory: each "floor" lands you at
-   a real section once the doors open. Ground (G) is the primary "enter" action
-   and rides you to the top of the site (empty target). */
+/* Each button is one destination — the call panel is the lift-type directory.
+   Floor 1 opens onto the hero itself; 2–5 land on the product range. Ground (G)
+   is the primary "enter" action and rides you to the top (empty target). */
 const FLOORS: Floor[] = [
-  { key: "1", target: "products", title: "Our Elevators", desc: "Villa, home & high-rise" },
-  { key: "2", target: "services", title: "Services & AMC", desc: "Install · repair · upgrade" },
-  { key: "3", target: "projects", title: "Projects", desc: "Installed across South India" },
-  { key: "4", target: "why", title: "Why Sneha Elev8r", desc: "In-house team since 2017" },
+  { key: "1", target: "hero", title: "Home & Villa Lifts", desc: "Elegant lifts for villas and existing homes" },
+  { key: "2", target: "products", title: "Hospital Lifts", desc: "Stretcher-ready, smooth and silent" },
+  { key: "3", target: "products", title: "Small Apartment Lifts", desc: "Space-saving lifts for compact buildings" },
+  { key: "4", target: "products", title: "High-Rise Lifts", desc: "Speed and ride quality for towers" },
+  { key: "5", target: "products", title: "Heavy-Duty Service Lifts", desc: "Goods and service lifts built to work" },
+  { key: "G", target: "", title: "Enter — Ground Lobby", desc: "Take me to the top of the site", primary: true },
 ];
-const GROUND: Floor = { key: "G", target: "", title: "Enter — Ground Lobby", desc: "Take me to the top of the site", wide: true };
 
+/* The whole scene is one <button>-driven cabin. On press: the cap sinks + the ring
+   lights and stays lit, the indicator flicks to the floor, then — after a beat of
+   stillness — the parent takes the car up. The exit here (translate + blur + fade)
+   IS the first half of that ride; the doors part behind to reveal the page. */
 export default function Lobby({
   onSelect,
   fading,
@@ -26,140 +32,244 @@ export default function Lobby({
   reduced: boolean;
 }) {
   const [lit, setLit] = useState<string | null>(null);
+  const [focusIdx, setFocusIdx] = useState(0);
+  const [sound, setSound] = useState(false);
+  const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  /* No choice? the doors open on their own — shown as a live countdown so it
-     reads as the lift arriving, not the page stalling. */
-  const AUTO_MS = reduced ? 2600 : 8000;
-  const [secs, setSecs] = useState(Math.ceil(AUTO_MS / 1000));
-
+  /* The parent hands us `reduced` via a ref, which can read stale on first paint —
+     detect it locally too so the beat + auto-open always honour the OS setting. */
+  const [rmLocal, setRmLocal] = useState(false);
   useEffect(() => {
-    if (lit !== null || fading) return;
-    const to = setTimeout(() => onSelect(""), AUTO_MS);
-    const iv = setInterval(() => setSecs((s) => (s > 0 ? s - 1 : 0)), 1000);
-    return () => {
-      clearTimeout(to);
-      clearInterval(iv);
-    };
-  }, [lit, fading, onSelect, AUTO_MS]);
+    setRmLocal(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+  const reduce = reduced || rmLocal;
+
+  /* Soft, short square-wave click for the button; the arrival chime lives in the
+     parent and is gated on the same window flag. Off by default, never autoplays —
+     the first sound only ever fires from a real press or the toggle itself. */
+  function blip(freq: number, peak: number, ms: number) {
+    try {
+      const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new Ctor();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "square";
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(peak, ctx.currentTime + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + ms / 1000);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + ms / 1000 + 0.02);
+    } catch {
+      /* audio blocked — no problem */
+    }
+  }
+
+  function toggleSound() {
+    setSound((s) => {
+      const next = !s;
+      (window as unknown as { __elevSound?: boolean }).__elevSound = next;
+      if (next) blip(660, 0.05, 70);
+      return next;
+    });
+  }
 
   function press(f: Floor) {
-    if (lit !== null) return;
+    if (lit !== null || fading) return;
     setLit(f.key);
-    setTimeout(() => onSelect(f.target), reduced ? 0 : 460);
+    if (sound) blip(320, 0.06, 55);
+    // press feedback + a held beat of stillness (~150ms) before the car departs
+    window.setTimeout(() => onSelect(f.target), reduce ? 0 : 300);
   }
+
+  /* Reduced-motion: don't trap the user behind a manual gate — the doors open on
+     their own shortly. Full-motion visitors choose their floor at their own pace. */
+  useEffect(() => {
+    if (!reduce || lit !== null || fading) return;
+    const to = window.setTimeout(() => onSelect(""), 2600);
+    return () => window.clearTimeout(to);
+  }, [reduce, lit, fading, onSelect]);
+
+  /* Roving focus: one tab stop, arrows move between buttons, Enter/Space press. */
+  function onKey(e: React.KeyboardEvent) {
+    const n = FLOORS.length;
+    let next = focusIdx;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") next = (focusIdx + 1) % n;
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") next = (focusIdx - 1 + n) % n;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = n - 1;
+    else return;
+    e.preventDefault();
+    setFocusIdx(next);
+    btnRefs.current[next]?.focus();
+  }
+
+  const chosen = lit !== null;
 
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-label="Choose your floor"
       className={cn(
-        "fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-lobby text-ink transition-opacity [transition-duration:500ms]",
-        "before:pointer-events-none before:absolute before:inset-0 before:bg-lobby-seams before:content-['']",
-        fading ? "pointer-events-none opacity-0" : "opacity-100"
+        // the whole car: one light brushed-metal material, GPU transform-only exit
+        "fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-cab text-ink will-change-[transform,opacity]",
+        "[transition-property:transform,opacity,filter] [transition-duration:760ms]",
+        fading
+          ? "pointer-events-none -translate-y-[5vh] scale-[1.05] opacity-0 blur-[7px] [transition-timing-function:cubic-bezier(0.45,0,0.85,0.35)]"
+          : "translate-y-0 scale-100 opacity-100 blur-0 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)]"
       )}
     >
-      {/* recessed ceiling with a warm LED light strip + soft light pool */}
+      {/* light from above — a soft warm pool, not flat even lighting */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[46vh] bg-cab-light" />
+      {/* edges fall into shadow */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-cab-vignette" />
+      {/* hairline seam where the doors meet, dead-centre (aligns with the doors behind) */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[150px] bg-ceiling-shade before:absolute before:left-1/2 before:top-[24px] before:h-[9px] before:w-[min(640px,74vw)] before:-translate-x-1/2 before:rounded-full before:bg-light-strip before:shadow-light-strip before:content-[''] after:pointer-events-none after:absolute after:left-1/2 after:top-[30px] after:h-[300px] after:w-[min(860px,90vw)] after:-translate-x-1/2 after:bg-light-pool after:content-['']"
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-[linear-gradient(90deg,rgba(92,82,68,0.3),rgba(255,255,255,0.9),rgba(92,82,68,0.3))]"
       />
-      {/* satin handrail across the cabin wall */}
+      {/* one satin handrail, low and dim, to ground the space as a real cabin */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-[7%] bottom-[108px] h-[12px] rounded-full bg-rail shadow-rail before:absolute before:left-[30px] before:top-[10px] before:h-7 before:w-2 before:rounded-[3px] before:bg-[linear-gradient(180deg,#efeae2,#cfc8bc)] before:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_4px_rgba(116,105,90,0.3)] before:content-[''] after:absolute after:right-[30px] after:top-[10px] after:h-7 after:w-2 after:rounded-[3px] after:bg-[linear-gradient(180deg,#efeae2,#cfc8bc)] after:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_4px_rgba(116,105,90,0.3)] after:content-['']"
+        aria-hidden
+        className="pointer-events-none absolute inset-x-[9%] bottom-[13vh] h-[10px] rounded-full bg-rail opacity-70 shadow-rail"
       />
-      {/* polished floor with a warm reflection + wall/floor highlight line */}
+      {/* the shaft rushing past — a speed gradient that only appears on the ride */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[130px] bg-floor-shade before:absolute before:bottom-0 before:left-1/2 before:h-[80px] before:w-[min(860px,90vw)] before:-translate-x-1/2 before:bg-floor-pool before:content-[''] after:absolute after:inset-x-0 after:bottom-[34px] after:h-px after:bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.95)_18%,rgba(255,255,255,0.95)_82%,transparent)] after:shadow-[0_1px_2px_rgba(116,105,90,0.35)] after:content-['']"
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-[-30%] h-[160%] bg-speed opacity-0",
+          fading && "animate-shaft"
+        )}
       />
 
-      {/* ── the scene: one centered column — welcome copy above, call panel below ── */}
-      <div className="relative z-[1] flex max-h-[100svh] w-[min(470px,90vw)] flex-col items-center gap-5 overflow-y-auto py-7 text-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {/* brand plaque */}
-        <div style={{ animationDelay: "0.04s" }} className="inline-flex animate-hero-rise items-center gap-3 rounded-[14px] border border-[rgba(92,82,68,0.16)] bg-plaque px-[18px] py-2.5 shadow-plaque">
-          <Logo size={30} />
-          <span className="text-left text-[17px] font-extrabold leading-[1.02] tracking-[0.1em] text-brand">
-            SNEHA
-            <span className="block text-[11px] font-semibold tracking-[0.3em] text-steel">ELEV8R</span>
+      {/* sound: single toggle, off by default */}
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-pressed={sound}
+        aria-label={sound ? "Mute sound" : "Enable sound"}
+        className="absolute right-[max(20px,env(safe-area-inset-right))] top-[max(20px,env(safe-area-inset-top))] z-[3] flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(92,82,68,0.18)] bg-white/50 text-steel backdrop-blur-sm transition-[transform,color,border-color,background-color] duration-200 hover:border-[rgba(92,82,68,0.36)] hover:text-ink focus-visible:text-ink active:scale-[0.96] [&_svg]:h-[18px] [&_svg]:w-[18px]"
+      >
+        {sound ? <Volume2 strokeWidth={1.9} /> : <VolumeX strokeWidth={1.9} />}
+      </button>
+
+      {/* ── the scene: welcome copy under the light, call panel below ── */}
+      <div className="relative z-[1] flex max-h-[100svh] w-[min(430px,90vw)] flex-col items-center gap-6 overflow-y-auto px-1 py-8 text-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex flex-col items-center gap-4">
+          <span
+            style={{ animationDelay: "0.04s" }}
+            className="inline-flex animate-hero-rise items-center gap-2.5 rounded-full border border-[rgba(92,82,68,0.16)] bg-plaque px-3.5 py-2 shadow-plaque"
+          >
+            <Logo size={22} />
+            <span className="text-[12px] font-extrabold leading-none tracking-[0.14em] text-brand">
+              SNEHA <span className="font-semibold tracking-[0.24em] text-steel">ELEV8R</span>
+            </span>
           </span>
-        </div>
 
-        {/* welcome copy */}
-        <div className="flex flex-col items-center gap-3">
-          <span style={{ animationDelay: "0.1s" }} className="inline-flex animate-hero-rise items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-steel before:h-[7px] before:w-[7px] before:rounded-full before:bg-brand before:shadow-[0_0_10px_rgba(217,58,43,0.6)] before:content-['']">
-            Ground floor · Welcome
+          <span
+            style={{ animationDelay: "0.1s" }}
+            className="inline-flex animate-hero-rise items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.3em] text-steel before:h-[6px] before:w-[6px] before:rounded-full before:bg-brand before:shadow-[0_0_10px_rgba(217,58,43,0.75)] before:content-['']"
+          >
+            Ground floor · Select a floor
           </span>
 
-          <h1 style={{ animationDelay: "0.16s" }} className="animate-hero-rise text-[clamp(28px,4.4vw,44px)] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink [text-wrap:balance]">
-            Where would you like to go?
+          <h1
+            style={{ animationDelay: "0.16s" }}
+            className="animate-hero-rise text-[clamp(28px,4.6vw,40px)] font-extrabold leading-[1.04] tracking-[-0.02em] text-ink [text-wrap:balance]"
+          >
+            The Future of Elevators
           </h1>
-
-          <p style={{ animationDelay: "0.22s" }} className="max-w-[400px] animate-hero-rise text-[15.5px] leading-[1.6] text-[#5a5c60] [text-wrap:pretty]">
-            Step in and press a button — we&apos;ll take you straight up to the right floor.
-          </p>
         </div>
 
-        {/* the car operating panel (COP) */}
+        {/* the car operating panel — a gunmetal plate seated in the wall */}
         <div
-          style={{ animationDelay: "0.28s" }}
-          className="relative w-full animate-hero-rise rounded-[26px] bg-cop-panel p-[7px] shadow-cop after:pointer-events-none after:absolute after:inset-0 after:z-[3] after:rounded-[26px] after:bg-screws after:bg-[length:10px_10px] after:bg-no-repeat after:[background-position:15px_15px,calc(100%_-_15px)_15px,15px_calc(100%_-_15px),calc(100%_-_15px)_calc(100%_-_15px)] after:content-['']"
+          style={{ animationDelay: "0.24s" }}
+          className="w-full animate-hero-rise rounded-[28px] bg-cop-recess p-[7px] shadow-cop-recess"
         >
-          <div className="rounded-[20px] border border-white/70 bg-white/20 px-[18px] pb-[16px] pt-3.5 shadow-cop-panel">
-            {/* glossy floor-position display */}
+          <div className="rounded-[22px] bg-cop-face px-4 pb-4 pt-3.5 shadow-cop-face">
+            {/* LCD floor indicator — idles on G, flicks to the target, arrow resolves */}
             <div
-              aria-hidden="true"
-              className="relative flex h-[80px] flex-col items-center justify-center gap-[6px] overflow-hidden rounded-[13px] border border-[#0c0d0f] bg-cop-display px-5 shadow-cop-display before:pointer-events-none before:absolute before:inset-0 before:bg-scanlines before:content-[''] after:pointer-events-none after:absolute after:left-[8%] after:right-[30%] after:top-0 after:h-[45%] after:rounded-[0_0_100%_100%] after:bg-sheen after:content-['']"
+              aria-hidden
+              className="relative mb-4 flex h-[74px] items-center justify-center gap-3.5 overflow-hidden rounded-[13px] bg-lcd px-5 shadow-lcd after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:h-1/2 after:bg-lcd-glass after:content-[''] before:pointer-events-none before:absolute before:inset-0 before:bg-scanlines before:content-['']"
             >
-              <div className="flex items-center gap-3">
+              <span
+                className={cn(
+                  "text-[15px] leading-none transition-colors duration-200",
+                  chosen
+                    ? "text-[#37e07d] [text-shadow:0_0_10px_rgba(55,224,125,0.85),0_0_22px_rgba(55,224,125,0.4)]"
+                    : "text-[#1f6b40]"
+                )}
+              >
+                ▲
+              </span>
+              {/* ghost 8 behind = the unlit seven-segment cells; the live digit sits on top */}
+              <span className="relative inline-flex items-center justify-center">
+                <span className="text-[34px] font-extrabold leading-none tracking-tight text-white/[0.055] [font-variant-numeric:tabular-nums]">
+                  8
+                </span>
                 <span
+                  key={lit ?? "G"}
                   className={cn(
-                    "text-[13px] leading-none transition-colors [transition-duration:200ms]",
-                    lit
-                      ? "animate-pd-blink text-[#35e07a] [text-shadow:0_0_9px_rgba(53,224,122,0.85),0_0_20px_rgba(53,224,122,0.4)]"
-                      : "text-[#2b7a4b]"
+                    "absolute inset-0 flex items-center justify-center text-[34px] font-extrabold leading-none tracking-tight text-[#ff4b36] [font-variant-numeric:tabular-nums] [text-shadow:0_0_12px_rgba(255,75,54,0.85),0_0_26px_rgba(255,75,54,0.4)]",
+                    chosen && !reduce && "animate-flick"
                   )}
                 >
-                  ▲
-                </span>
-                <span className="min-w-[28px] text-center text-[26px] font-bold leading-none text-[#ff4b36] [text-shadow:0_0_10px_rgba(255,75,54,0.85),0_0_24px_rgba(255,75,54,0.4)]">
                   {lit ?? "G"}
                 </span>
-              </div>
-              <span className="h-px w-[110px] bg-[#2c2e31]" />
-              <span className="text-[9.5px] uppercase tracking-[0.32em] text-[#8a8f92]">
-                {lit ? "Going up" : "Select floor"}
+              </span>
+              <span className="absolute bottom-[9px] left-1/2 -translate-x-1/2 text-[8.5px] font-semibold uppercase tracking-[0.34em] text-white/35">
+                {chosen ? "Going up" : "Select floor"}
               </span>
             </div>
 
-            {/* etched panel label with fading rules either side */}
-            <div
-              aria-hidden="true"
-              className="mb-3 mt-4 flex items-center justify-center gap-3 text-[10px] font-semibold uppercase tracking-[0.3em] text-[#8b8578] [text-shadow:0_1px_0_rgba(255,255,255,0.7)] before:h-px before:flex-1 before:bg-[linear-gradient(90deg,transparent,rgba(92,82,68,0.24))] before:content-[''] after:h-px after:flex-1 after:bg-[linear-gradient(90deg,rgba(92,82,68,0.24),transparent)] after:content-['']"
-            >
-              Select destination
-            </div>
-
-            {/* call buttons */}
-            <div className="grid grid-cols-2 gap-2.5">
-              {FLOORS.map((f) => {
+            {/* call buttons — stacked, thumb-reachable, real button anatomy */}
+            <nav aria-label="Select a floor" onKeyDown={onKey} className="flex flex-col gap-1.5">
+              {FLOORS.map((f, i) => {
                 const isLit = lit === f.key;
+                const disabled = chosen && !isLit;
                 return (
                   <button
                     key={f.key}
+                    ref={(el) => {
+                      btnRefs.current[i] = el;
+                    }}
+                    type="button"
                     onClick={() => press(f)}
+                    onFocus={() => setFocusIdx(i)}
+                    tabIndex={focusIdx === i ? 0 : -1}
+                    disabled={disabled}
                     aria-label={`${f.title} — floor ${f.key}`}
-                    className="group flex items-center gap-3.5 rounded-[15px] border border-[rgba(92,82,68,0.16)] bg-call-btn px-3 py-3 text-left shadow-call-btn transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[rgba(217,58,43,0.4)] hover:shadow-[0_14px_28px_rgba(116,105,90,0.24)] active:translate-y-0 active:scale-[0.97]"
+                    className={cn(
+                      "group flex items-center gap-3.5 rounded-2xl px-2.5 py-2 text-left",
+                      "transition-[opacity,transform] duration-200 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)]",
+                      f.primary && "mt-1.5",
+                      disabled ? "opacity-35" : "hover:-translate-y-px",
+                      "disabled:cursor-not-allowed"
+                    )}
                   >
+                    {/* the cap: proud at rest, sinks 2px on press (fast down / slow settle),
+                        ring lights on hover and STAYS lit once chosen */}
                     <span
                       className={cn(
-                        "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border bg-btn-ring text-[18px] font-bold transition-all [transition-duration:250ms]",
-                        "before:pointer-events-none before:absolute before:inset-[5px] before:rounded-full before:border before:content-['']",
-                        "after:pointer-events-none after:absolute after:bottom-[9px] after:left-1/2 after:h-[6px] after:w-[10px] after:-translate-x-1/2 after:bg-braille after:bg-[length:5px_4px] after:opacity-60 after:content-['']",
-                        "group-active:shadow-ring-active",
-                        isLit
-                          ? "border-[rgba(217,58,43,0.85)] text-brand shadow-ring-lit before:border-[rgba(217,58,43,0.4)] [text-shadow:0_0_10px_rgba(217,58,43,0.5)]"
-                          : "border-[rgba(92,82,68,0.24)] text-[#3a3c40] shadow-ring-idle before:border-white/70 group-hover:border-[rgba(217,58,43,0.45)] group-hover:text-brand group-hover:shadow-ring-hover"
+                        // 48px, not 54 — six floors have to clear the fold on a
+                        // short phone before the panel starts scrolling
+                        "relative flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full text-[18px] font-bold",
+                        "[transition-property:transform,box-shadow,color] [transition-duration:260ms] [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)]",
+                        "group-active:[transition-duration:120ms] group-active:[transition-timing-function:cubic-bezier(0.22,0.61,0.36,1)] group-active:translate-y-[2px] group-active:shadow-cap-press",
+                        f.primary
+                          ? cn(
+                              "bg-btn-cap-red text-white",
+                              isLit ? "shadow-cap-lit" : "shadow-cap-red-rest group-hover:shadow-cap-red-hover"
+                            )
+                          : cn(
+                              "bg-btn-cap",
+                              isLit
+                                ? "text-brand shadow-cap-lit [text-shadow:0_0_10px_rgba(217,58,43,0.5)]"
+                                : "text-[#3a3c40] shadow-cap-rest group-hover:text-brand group-hover:shadow-cap-hover"
+                            )
                       )}
                     >
                       {f.key}
@@ -168,62 +278,29 @@ export default function Lobby({
                       <span className="text-[15px] font-bold leading-tight text-ink">{f.title}</span>
                       <span className="mt-0.5 truncate text-[12px] text-[#6a6c70]">{f.desc}</span>
                     </span>
+                    {f.primary && (
+                      <span
+                        aria-hidden
+                        className="ml-auto mr-1 text-[14px] leading-none text-brand transition-transform duration-200 group-hover:-translate-y-0.5"
+                      >
+                        ▲
+                      </span>
+                    )}
                   </button>
                 );
               })}
-
-              {/* ground = the primary "enter the site" button */}
-              <button
-                onClick={() => press(GROUND)}
-                aria-label="Enter the site — ground lobby"
-                className="group col-span-2 mt-1 flex items-center gap-3.5 rounded-[15px] bg-[linear-gradient(180deg,#e5443a,#c42a19)] px-3 py-3 text-left text-white shadow-[0_14px_28px_rgba(217,58,43,0.34),inset_0_1px_0_rgba(255,255,255,0.35)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_rgba(217,58,43,0.44),inset_0_1px_0_rgba(255,255,255,0.35)] active:translate-y-0 active:scale-[0.98]"
-              >
-                <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_34%_26%,rgba(255,255,255,0.6),transparent_50%),radial-gradient(circle,#ffffff,#ffd9d2)] text-[18px] font-extrabold text-[#c42a19] shadow-[inset_0_2px_3px_rgba(255,255,255,0.85),0_4px_10px_rgba(150,30,20,0.4)]">
-                  G
-                </span>
-                <span className="flex flex-1 flex-col">
-                  <span className="text-[15px] font-bold leading-tight">Enter — Ground Lobby</span>
-                  <span className="mt-0.5 text-[12px] text-white/85">Take me to the top of the site</span>
-                </span>
-                <span aria-hidden="true" className="mr-1 text-[15px] leading-none transition-transform duration-200 group-hover:-translate-y-0.5">
-                  ▲
-                </span>
-              </button>
-            </div>
-
-            {/* etched certification plate, like the real cabin */}
-            <div
-              aria-hidden="true"
-              className="mt-3.5 border-t border-[rgba(92,82,68,0.14)] pt-3 text-center text-[9.5px] font-medium uppercase tracking-[0.26em] text-[#8b8578] [text-shadow:0_1px_0_rgba(255,255,255,0.7)]"
-            >
-              Rated load 544 kg · 8 passengers · IS 14665
-            </div>
+            </nav>
           </div>
         </div>
 
-        {/* auto-open progress + skip */}
-        <div style={{ animationDelay: "0.36s" }} className="w-full max-w-[400px] animate-hero-rise">
-          <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-steel">
-            <span>{lit ? "Going up" : "Doors open automatically"}</span>
-            <span className="tabular-nums text-[#3a3c40]">{lit ? "→" : `${secs}s`}</span>
-          </div>
-          <div className="h-[6px] w-full overflow-hidden rounded-full bg-[rgba(92,82,68,0.14)] shadow-[inset_0_1px_2px_rgba(116,105,90,0.25)]">
-            <div
-              className={cn(
-                "h-full w-full origin-left rounded-full bg-[linear-gradient(90deg,#e5443a,#ff8a75)] shadow-[0_0_10px_rgba(217,58,43,0.5)]",
-                !lit && "animate-countdown"
-              )}
-              style={!lit ? ({ animationDuration: `${AUTO_MS}ms` } as CSSProperties) : undefined}
-            />
-          </div>
-          <button
-            onClick={() => onSelect("")}
-            className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-steel transition-colors duration-200 hover:text-brand"
-          >
-            Skip intro
-            <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onSelect("")}
+          className="group inline-flex items-center gap-1.5 text-[13px] font-semibold text-steel transition-colors duration-200 hover:text-brand"
+        >
+          Skip intro
+          <span aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
+        </button>
       </div>
     </div>
   );

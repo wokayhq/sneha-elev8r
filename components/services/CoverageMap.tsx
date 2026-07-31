@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MapPin } from "lucide-react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { CONTAINER } from "@/lib/utils";
 import { coverage } from "@/lib/service-content";
 
 const shapes: Record<string, { d: string; pin: [number, number] }> = {
@@ -26,7 +27,7 @@ export function CoverageMap() {
 
   return (
     <section className="bg-white py-24">
-      <div className="mx-auto max-w-6xl px-7">
+      <div className={CONTAINER}>
         <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
           <div>
             <SectionHeading
@@ -56,15 +57,15 @@ export function CoverageMap() {
                           className={`h-4 w-4 flex-none ${isActive ? "text-brand" : "text-ink-45"}`}
                           strokeWidth={2}
                         />
-                        <span className="font-display text-[16px] font-semibold tracking-[-0.015em] text-ink">
+                        <span className="font-display text-h4 font-semibold text-ink">
                           {state.name}
                         </span>
                       </div>
-                      <span className="font-display text-[13px] font-semibold text-brand">
+                      <span className="font-display text-caption font-semibold text-brand">
                         {state.sites}
                       </span>
                     </div>
-                    <p className="mt-2 pl-11 pr-4 text-[13.5px] leading-relaxed text-ink-45">
+                    <p className="mt-2 pl-11 pr-4 text-body-sm text-ink-70">
                       {state.cities.join(" · ")}
                     </p>
                   </button>
@@ -122,9 +123,9 @@ export function CoverageMap() {
               })}
             </svg>
 
-            <div className="absolute bottom-8 right-8 rounded-2xl bg-ink px-6 py-5 text-white">
-              <div className="font-display text-3xl font-bold tracking-[-0.035em]">3,500+</div>
-              <div className="mt-1 text-[12.5px] text-white/60">Sites under contract</div>
+            <div className="absolute bottom-8 right-8 rounded-2xl bg-ink px-6 py-5 text-white shadow-soft">
+              <div className="font-display text-h2 font-bold leading-none">3,500+</div>
+              <div className="mt-1.5 text-caption text-white/70">Sites under contract</div>
             </div>
           </div>
         </div>

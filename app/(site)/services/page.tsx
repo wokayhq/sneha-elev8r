@@ -31,7 +31,7 @@ const faqSchema = {
 
 export default function ServicesPage() {
   return (
-    <main>
+    <main id="main">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}

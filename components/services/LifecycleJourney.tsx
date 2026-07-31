@@ -1,12 +1,13 @@
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { CONTAINER } from "@/lib/utils";
 import { lifecycle } from "@/lib/service-content";
 
 export function LifecycleJourney() {
   return (
     <section className="bg-white py-24">
-      <div className="mx-auto max-w-6xl px-7">
+      <div className={CONTAINER}>
         <SectionHeading
           eyebrow={lifecycle.eyebrow}
           title={lifecycle.title}
@@ -30,10 +31,10 @@ export function LifecycleJourney() {
                       {i + 1}
                     </span>
                   </span>
-                  <h3 className="mt-5 font-display text-[16.5px] font-semibold tracking-[-0.01em] text-ink">
+                  <h3 className="mt-5 font-display text-h4 font-semibold text-ink">
                     {stage.title}
                   </h3>
-                  <p className="mt-2 max-w-[30ch] text-[14px] leading-relaxed text-ink-70">
+                  <p className="mt-2 max-w-[30ch] text-body-sm text-ink-70">
                     {stage.body}
                   </p>
                 </div>

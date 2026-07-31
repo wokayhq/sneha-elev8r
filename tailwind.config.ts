@@ -1,4 +1,8 @@
 import type { Config } from "tailwindcss";
+// ESM import rather than require(): Node's native TypeScript loader evaluates
+// this config as an ES module, where `require` is not defined — the dev server
+// crashes on config reload otherwise.
+import tailwindcssAnimate from "tailwindcss-animate";
 
 const config: Config = {
   darkMode: ["class"],
@@ -82,12 +86,39 @@ const config: Config = {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
+        // Body copy → Inter, headings (`font-display`) → Geist, mono → Geist
+        // Mono. These are the only three families on the site; there is no
+        // serif role, so `font-serif` is deliberately not defined.
         sans: ["var(--font-b)", "sans-serif"],
-        // `display` aliases to the same Instrument Sans (--font-d) — headings on
-        // the /services pages reach for `font-display`, so it must resolve to a
-        // real family instead of silently dropping to the browser default.
         display: ["var(--font-d)", "var(--font-b)", "sans-serif"],
-        serif: ["var(--font-serif)", "Georgia", "serif"],
+        mono: ["var(--font-m)", "monospace"],
+        // Landing-page roles from the Figma file: Instrument Sans carries every
+        // heading/eyebrow/card title/button below the hero, Sora is reserved
+        // for the spec values inside the product cards and nothing else.
+        instrument: ["var(--font-instrument)", "var(--font-b)", "sans-serif"],
+        spec: ["var(--font-sora)", "var(--font-b)", "sans-serif"],
+        // Display face for the SL Series page only (Figma 267:11596): hero H1,
+        // stats values, application + door card titles.
+        host: ["var(--font-host)", "var(--font-instrument)", "sans-serif"],
+      },
+      // ── ONE typography scale for the whole site ──────────────────────────
+      // Line-height + tracking are baked into each token so a heading is always
+      // `text-h2` (never a bespoke clamp + leading + tracking trio). Weight is
+      // applied separately (font-bold / font-semibold) to keep it flexible.
+      // display → hero H1 · h1 → page H1 · h2 → section title · h3/h4 → cards
+      // body-lg → intros · body → default copy · body-sm → dense copy ·
+      // caption → meta · eyebrow → uppercase kicker/label.
+      fontSize: {
+        eyebrow: ["0.6875rem", { lineHeight: "1", letterSpacing: "0.18em" }],
+        caption: ["0.8125rem", { lineHeight: "1.55" }],
+        "body-sm": ["0.875rem", { lineHeight: "1.6" }],
+        body: ["0.9375rem", { lineHeight: "1.65" }],
+        "body-lg": ["1.0625rem", { lineHeight: "1.6" }],
+        h4: ["1.0625rem", { lineHeight: "1.3", letterSpacing: "-0.01em" }],
+        h3: ["1.25rem", { lineHeight: "1.25", letterSpacing: "-0.015em" }],
+        h2: ["clamp(1.75rem, 3.2vw, 2.5rem)", { lineHeight: "1.1", letterSpacing: "-0.02em" }],
+        h1: ["clamp(2.25rem, 4.4vw, 3.5rem)", { lineHeight: "1.05", letterSpacing: "-0.025em" }],
+        display: ["clamp(2.5rem, 5vw, 4.125rem)", { lineHeight: "1.04", letterSpacing: "-0.025em" }],
       },
       transitionTimingFunction: {
         out: "cubic-bezier(0.22, 0.61, 0.36, 1)",
@@ -126,6 +157,31 @@ const config: Config = {
         "btn-ring":
           "radial-gradient(circle at 34% 26%, rgba(255,255,255,0.95), rgba(255,255,255,0) 48%), radial-gradient(circle at 50% 120%, rgba(116,105,90,0.2), rgba(0,0,0,0) 48%), radial-gradient(circle at 50% 50%, #f4f0e9 0%, #e3ddd2 56%, #cec7bb 100%)",
         braille: "radial-gradient(circle, rgba(92,82,68,0.3) 0 1px, transparent 1.6px)",
+        // ── lobby v2 · the car interior (one light brushed-metal material) ──
+        // wall: vertical brushed satin aluminium. Light + vignette are separate
+        // layers so the light reads as coming from ABOVE, not baked flat.
+        cab:
+          "repeating-linear-gradient(90deg, rgba(255,255,255,0.5) 0 1px, rgba(92,82,68,0.03) 1px 2px, transparent 2px 5px), linear-gradient(180deg, #f7f2ea 0%, #ece4d7 54%, #ddd3c4 100%)",
+        "cab-light":
+          "radial-gradient(58% 44% at 50% -6%, rgba(255,248,232,0.95) 0%, rgba(255,239,212,0.45) 36%, transparent 68%)",
+        "cab-vignette":
+          "radial-gradient(118% 84% at 50% 30%, transparent 42%, rgba(116,105,90,0.12) 74%, rgba(92,82,68,0.32) 100%)",
+        // brushed satin-steel control-panel plate, seated in a taupe recess
+        "cop-face":
+          "repeating-linear-gradient(90deg, rgba(255,255,255,0.45) 0 1px, rgba(92,82,68,0.03) 1px 2px, transparent 2px 5px), linear-gradient(158deg, #f6f3ec 0%, #e6e0d6 46%, #ede8de 62%, #dcd5ca 100%)",
+        "cop-recess": "linear-gradient(180deg, #d7cfc2, #c9c0b2)",
+        // near-black LCD floor indicator (a real display stays dark in a lit cabin)
+        lcd: "linear-gradient(180deg, #0a0c0b 0%, #0d100e 60%, #121513 100%)",
+        "lcd-glass":
+          "linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 32%, transparent 55%)",
+        // round proud button caps — satin metal, and the red primary
+        "btn-cap":
+          "radial-gradient(circle at 40% 30%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 118%, rgba(116,105,90,0.24), transparent 52%), radial-gradient(circle at 50% 46%, #f4f0e9 0%, #e2dcd0 56%, #cbc3b6 100%)",
+        "btn-cap-red":
+          "radial-gradient(circle at 40% 30%, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 50%, #f2604f 0%, #d43a2a 58%, #a8291b 100%)",
+        // vertical shaft streaks that rush past during the ride
+        speed:
+          "repeating-linear-gradient(90deg, transparent 0 38px, rgba(116,105,90,0.06) 38px 39px, transparent 39px 78px), linear-gradient(180deg, transparent, rgba(255,255,255,0.18) 50%, transparent)",
         // ── doors (light brushed steel) ──
         "door-panel":
           "linear-gradient(90deg, rgba(255,255,255,0.7) 0%, transparent 9%), repeating-linear-gradient(90deg, #d9d3c9 0px, #ebe6dd 3px, #d4cec3 6px), linear-gradient(180deg, #e9e4db, #d1cbc0)",
@@ -182,6 +238,26 @@ const config: Config = {
         "ring-lit":
           "0 0 0 3px rgba(217,58,43,0.85), 0 0 26px 5px rgba(217,58,43,0.38), inset 0 2px 2px rgba(255,255,255,0.9), inset 0 -5px 9px rgba(116,105,90,0.3)",
         seam: "0 0 22px rgba(217,58,43,0.85)",
+        // ── lobby v2 · car panel + physical button anatomy (light) ──
+        // plate mounted proud of the wall; recess = the socket it sits in
+        "cop-face":
+          "0 30px 60px rgba(116,105,90,0.28), 0 8px 20px rgba(116,105,90,0.16), inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -3px 8px rgba(116,105,90,0.14)",
+        "cop-recess": "inset 0 2px 10px rgba(116,105,90,0.4), inset 0 -1px 0 rgba(255,255,255,0.6)",
+        lcd: "inset 0 3px 14px rgba(0,0,0,0.7), inset 0 -1px 0 rgba(255,255,255,0.06), 0 1px 0 rgba(255,255,255,0.85)",
+        // cap rest carries a hard bottom edge (its own thickness) + a drop; press
+        // collapses that edge so the cap visibly sinks. hover lights a faint ring.
+        "cap-rest":
+          "0 3px 0 rgba(116,105,90,0.4), 0 7px 12px rgba(116,105,90,0.28), inset 0 1px 1px rgba(255,255,255,0.95), inset 0 -4px 7px rgba(116,105,90,0.28)",
+        "cap-hover":
+          "0 0 0 2px rgba(217,58,43,0.24), 0 0 18px rgba(217,58,43,0.16), 0 3px 0 rgba(116,105,90,0.4), 0 9px 16px rgba(116,105,90,0.3), inset 0 1px 1px rgba(255,255,255,0.95), inset 0 -4px 7px rgba(116,105,90,0.28)",
+        "cap-press":
+          "0 1px 0 rgba(116,105,90,0.4), 0 2px 5px rgba(116,105,90,0.3), inset 0 3px 7px rgba(116,105,90,0.42), inset 0 1px 1px rgba(255,255,255,0.5)",
+        "cap-lit":
+          "0 0 0 2px rgba(217,58,43,0.85), 0 0 26px 5px rgba(217,58,43,0.4), inset 0 2px 2px rgba(255,255,255,0.9), inset 0 -4px 7px rgba(116,105,90,0.26)",
+        "cap-red-rest":
+          "0 0 18px rgba(217,58,43,0.4), 0 3px 0 rgba(150,30,20,0.55), 0 9px 18px rgba(217,58,43,0.28), inset 0 1px 1px rgba(255,255,255,0.6), inset 0 -3px 6px rgba(150,30,20,0.4)",
+        "cap-red-hover":
+          "0 0 0 2px rgba(217,58,43,0.5), 0 0 28px rgba(217,58,43,0.5), 0 3px 0 rgba(150,30,20,0.55), 0 10px 20px rgba(217,58,43,0.36), inset 0 1px 1px rgba(255,255,255,0.6)",
         "door-left": "inset -20px 0 38px rgba(116,105,90,0.3), 6px 0 22px rgba(116,105,90,0.12)",
         "door-right": "inset 20px 0 38px rgba(116,105,90,0.3), -6px 0 22px rgba(116,105,90,0.12)",
         // v2
@@ -231,6 +307,19 @@ const config: Config = {
           from: { transform: "scaleX(1)" },
           to: { transform: "scaleX(0)" },
         },
+        // LCD digit flicks to the target floor once (segmented, not a loop)
+        flick: {
+          "0%": { opacity: "0.2", transform: "translateY(-2px)" },
+          "40%": { opacity: "1" },
+          "55%": { opacity: "0.45" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        // shaft streaks rush upward once as the car launches (ease-in, gathers speed)
+        shaft: {
+          "0%": { opacity: "0", transform: "translateY(0)" },
+          "25%": { opacity: "1" },
+          "100%": { opacity: "0", transform: "translateY(-40%)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -245,10 +334,12 @@ const config: Config = {
         "pulse-soft": "pulse-soft 2.4s ease-in-out infinite",
         // default duration is overridden per-instance via inline animationDuration
         countdown: "countdown 8000ms linear forwards",
+        flick: "flick 240ms cubic-bezier(0.22,0.61,0.36,1) 1",
+        shaft: "shaft 760ms cubic-bezier(0.45,0,0.85,0.35) forwards",
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 };
 
 export default config;
